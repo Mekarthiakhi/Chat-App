@@ -28,6 +28,7 @@ import DoneAllIcon from "@mui/icons-material/DoneAll";
 import EmojiEmotionsIcon from "@mui/icons-material/EmojiEmotions";
 import MicIcon from "@mui/icons-material/Mic";
 import MicOffIcon from "@mui/icons-material/MicOff";
+import ImageIcon from "@mui/icons-material/Image";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import LightModeIcon from "@mui/icons-material/LightMode";
 import MaleIcon from "@mui/icons-material/Male";
@@ -89,25 +90,25 @@ export default function ChatDashboard({ onLogout }) {
 
   // Color palette based on theme
   const c = {
-    bg: isDark ? "#0b0f1a" : "#f0f2f5",
-    sidebar: isDark ? "rgba(255,255,255,0.03)" : "#ffffff",
-    sidebarHeader: isDark ? "rgba(99,102,241,0.08)" : "rgba(99,102,241,0.06)",
-    border: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.08)",
-    text: isDark ? "#e2e8f0" : "#1e293b",
-    textSoft: isDark ? "#64748b" : "#64748b",
+    bg: isDark ? "#0f0c1b" : "#fff8fa",
+    sidebar: isDark ? "rgba(255,255,255,0.02)" : "#ffffff",
+    sidebarHeader: isDark ? "rgba(253, 41, 123, 0.08)" : "rgba(253, 41, 123, 0.05)",
+    border: isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.06)",
+    text: isDark ? "#f8fafc" : "#1e293b",
+    textSoft: isDark ? "#94a3b8" : "#64748b",
     textMuted: isDark ? "#475569" : "#94a3b8",
-    inputBg: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)",
-    inputBorder: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.15)",
-    msgBubbleMe: "linear-gradient(135deg, #6366f1, #9333ea)",
-    msgBubbleOther: isDark ? "rgba(255,255,255,0.09)" : "rgba(99,102,241,0.08)",
-    msgBubbleOtherText: isDark ? "#e2e8f0" : "#1e293b",
-    chatBg: isDark ? "#0b0f1a" : "#e8ecf1",
-    chatGlow: isDark ? "rgba(99,102,241,0.04)" : "rgba(99,102,241,0.02)",
-    hoverBg: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)",
+    inputBg: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)",
+    inputBorder: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.1)",
+    msgBubbleMe: "linear-gradient(135deg, #fd297b, #ff655b)",
+    msgBubbleOther: isDark ? "rgba(255,255,255,0.08)" : "rgba(253, 41, 123, 0.08)",
+    msgBubbleOtherText: isDark ? "#f8fafc" : "#1e293b",
+    chatBg: isDark ? "#0f0c1b" : "#fdf0f5",
+    chatGlow: isDark ? "rgba(253, 41, 123, 0.06)" : "rgba(253, 41, 123, 0.03)",
+    hoverBg: isDark ? "rgba(255,255,255,0.04)" : "rgba(253, 41, 123, 0.04)",
     selectedBg: isDark
-      ? "linear-gradient(135deg,rgba(99,102,241,0.25),rgba(147,51,234,0.15))"
-      : "linear-gradient(135deg,rgba(99,102,241,0.12),rgba(147,51,234,0.08))",
-    selectedBorder: isDark ? "rgba(99,102,241,0.3)" : "rgba(99,102,241,0.2)",
+      ? "linear-gradient(135deg,rgba(253, 41, 123, 0.25),rgba(255, 101, 91, 0.15))"
+      : "linear-gradient(135deg,rgba(253, 41, 123, 0.12),rgba(255, 101, 91, 0.08))",
+    selectedBorder: isDark ? "rgba(253, 41, 123, 0.4)" : "rgba(253, 41, 123, 0.25)",
   };
 
   /* sidebar state */
@@ -134,6 +135,15 @@ export default function ChatDashboard({ onLogout }) {
   const [newUsername, setNewUsername] = useState("");
   const [currentUsername, setCurrentUsername] = useState("");
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+
+  // Pre-fill username when dialog opens
+  useEffect(() => {
+    if (changePasswordOpen) {
+      setChangeUserName(me?.name || '');
+      setPwdOld('');
+      setPwdNew('');
+    }
+  }, [changePasswordOpen]);
 
   const messagesEndRef = useRef();
   const inputRef = useRef();
@@ -200,7 +210,7 @@ export default function ChatDashboard({ onLogout }) {
       if (!isSentByMe) {
         if (isFromOtherUser) {
           setUnread((prev) => ({ ...prev, [msg.sender._id]: (prev[msg.sender._id] || 0) + 1 }));
-          document.title = `\u2764\uFE0F New message - Chat App`;
+          document.title = `\u2764\uFE0F New match message - Ignite`;
 
           // System notification ONLY when tab is hidden, snackbar when focused
           if (document.hidden && Notification.permission === "granted") {
@@ -270,7 +280,7 @@ export default function ChatDashboard({ onLogout }) {
       const updated = { ...prev };
       delete updated[selectedUser.uid];
       const totalUnread = Object.values(updated).reduce((a, b) => a + b, 0);
-      document.title = totalUnread > 0 ? `(${totalUnread}) Chat App` : "Chat App";
+      document.title = totalUnread > 0 ? `(${totalUnread}) Ignite` : "Ignite";
       return updated;
     });
 
@@ -331,10 +341,10 @@ export default function ChatDashboard({ onLogout }) {
         localStorage.setItem("chat_user", JSON.stringify(userObj));
       }
 
-      setSnackbar({ open: true, text: newFriends.includes(uid) ? "Added to friends" : "Removed from friends" });
+      setSnackbar({ open: true, text: newFriends.includes(uid) ? "It's a Match! ❤️" : "Unmatched 💔" });
     } catch (err) {
       console.error(err);
-      setSnackbar({ open: true, text: "Failed to update friends" });
+      setSnackbar({ open: true, text: "Failed to update matches" });
     }
   };
 
@@ -347,7 +357,7 @@ export default function ChatDashboard({ onLogout }) {
   const filteredUsers = allUsers.filter((u) => {
     const matchesSearch = (u.name || u.email || "").toLowerCase().includes(search.toLowerCase());
 
-    if (genderFilter === "Friends") {
+    if (genderFilter === "Matches") {
       return matchesSearch && friends.includes(u.uid);
     }
 
@@ -533,7 +543,11 @@ export default function ChatDashboard({ onLogout }) {
 
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
             <Tooltip title="Change Password">
-              <IconButton onClick={() => setChangePasswordOpen(true)} size="small" sx={{ color: c.textSoft }}>
+              <IconButton 
+                onClick={() => { setChangePasswordOpen(true); setChangeUserName(me?.name || ''); }} 
+                size="small" 
+                sx={{ color: c.textSoft }}
+              >
                 <LockResetIcon fontSize="small" />
               </IconButton>
             </Tooltip>
@@ -584,7 +598,7 @@ export default function ChatDashboard({ onLogout }) {
 
         {/* ─ list filter ─ */}
         <Box sx={{ px: 2, pb: 1, display: "flex", gap: 0.8, overflowX: "auto", "&::-webkit-scrollbar": { display: "none" } }}>
-          {["All", "Friends", "Male", "Female"].map((g) => (
+          {["All", "Matches", "Male", "Female"].map((g) => (
             <Box
               key={g}
               onClick={() => setGenderFilter(g)}
@@ -600,21 +614,62 @@ export default function ChatDashboard({ onLogout }) {
                 gap: 0.4,
                 whiteSpace: "nowrap",
                 background: genderFilter === g
-                  ? g === "Male" ? "rgba(59,130,246,0.25)" : g === "Female" ? "rgba(236,72,153,0.25)" : g === "Friends" ? "rgba(244,63,94,0.25)" : "rgba(99,102,241,0.25)"
+                  ? g === "Male" ? "rgba(59,130,246,0.25)" : g === "Female" ? "rgba(236,72,153,0.25)" : g === "Matches" ? "rgba(253, 41, 123, 0.25)" : "rgba(255, 101, 91, 0.25)"
                   : c.inputBg,
                 border: genderFilter === g
-                  ? g === "Male" ? "1px solid rgba(59,130,246,0.5)" : g === "Female" ? "1px solid rgba(236,72,153,0.5)" : g === "Friends" ? "1px solid rgba(244,63,94,0.5)" : "1px solid rgba(99,102,241,0.5)"
+                  ? g === "Male" ? "1px solid rgba(59,130,246,0.5)" : g === "Female" ? "1px solid rgba(236,72,153,0.5)" : g === "Matches" ? "1px solid rgba(253, 41, 123, 0.5)" : "1px solid rgba(255, 101, 91, 0.5)"
                   : "1px solid transparent",
                 color: genderFilter === g
-                  ? g === "Male" ? "#60a5fa" : g === "Female" ? "#f472b6" : g === "Friends" ? "#fb7185" : "#a5b4fc"
+                  ? g === "Male" ? "#60a5fa" : g === "Female" ? "#f472b6" : g === "Matches" ? "#fd297b" : "#ff655b"
                   : c.textSoft,
                 transition: "all 0.15s",
                 "&:hover": { background: c.hoverBg },
               }}
             >
-              {g === "Male" ? <><MaleIcon sx={{ fontSize: 16 }} /> Male</> : g === "Female" ? <><FemaleIcon sx={{ fontSize: 16 }} /> Female</> : g === "Friends" ? <><FavoriteIcon sx={{ fontSize: 14 }} /> Friends</> : <><PeopleIcon sx={{ fontSize: 14 }} /> All</>}
+              {g === "Male" ? <><MaleIcon sx={{ fontSize: 16 }} /> Male</> : g === "Female" ? <><FemaleIcon sx={{ fontSize: 16 }} /> Female</> : g === "Matches" ? <><FavoriteIcon sx={{ fontSize: 14 }} /> Matches</> : <><PeopleIcon sx={{ fontSize: 14 }} /> Discover</>}
             </Box>
           ))}
+        </Box>
+
+        {/* ─ MATCHES PREVIEW (Story-like avatars for online users) ─ */}
+        <Box sx={{ px: 2, pb: 1, pt: 1, display: "flex", gap: 1.5, overflowX: "auto", "&::-webkit-scrollbar": { display: "none" } }}>
+          {sortedUsers.filter(u => onlineMap[u.uid] ?? u.isOnline).map(user => (
+            <Box 
+              key={`story-${user.uid}`} 
+              onClick={() => setSelectedUser(user)}
+              sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', cursor: 'pointer', flexShrink: 0 }}
+            >
+              <Box sx={{ 
+                p: '2px', 
+                borderRadius: '50%', 
+                background: 'linear-gradient(135deg, #fd297b, #ff655b)', 
+                mb: 0.5 
+              }}>
+                <Avatar
+                  sx={{
+                    width: 52,
+                    height: 52,
+                    bgcolor: avatarColor(user.name || user.email, user.gender),
+                    border: `2px solid ${c.bg}`
+                  }}
+                >
+                  {(user.name || user.email || "?")[0].toUpperCase()}
+                </Avatar>
+              </Box>
+              <Typography fontSize={11} sx={{ color: c.text, fontWeight: 600, maxWidth: 54, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {user.name?.split(' ')[0] || user.email?.split('@')[0]}
+              </Typography>
+            </Box>
+          ))}
+          {sortedUsers.filter(u => onlineMap[u.uid] ?? u.isOnline).length === 0 && (
+            <Typography fontSize={12} sx={{ color: c.textSoft, fontStyle: "italic", my: 2 }}>
+              No matches online right now
+            </Typography>
+          )}
+        </Box>
+
+        <Box sx={{ px: 2, pb: 1 }}>
+            <Typography variant="subtitle2" sx={{ color: c.text, fontWeight: 700 }}>Conversations</Typography>
         </Box>
 
         {/* ─ user list ─ */}
@@ -706,18 +761,13 @@ export default function ChatDashboard({ onLogout }) {
                       </Box>
                     )}
                   </Box>
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.8 }}>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.8, mt: 0.2 }}>
                     <Typography fontSize={12} sx={{ color: isOnline ? "#4ade80" : c.textSoft }}>
                       {isOnline ? "Online" : "Offline"}
                     </Typography>
-                    {user.gender && (
-                      <Typography fontSize={11} fontWeight={700} component="span" sx={{ color: user.gender === "Male" ? (isDark ? "#60a5fa" : "#2563eb") : user.gender === "Female" ? (isDark ? "#f472b6" : "#db2777") : "#a78bfa", display: "flex", alignItems: "center" }}>
-                        {user.gender === "Male" ? <MaleIcon sx={{ fontSize: 16 }} /> : user.gender === "Female" ? <FemaleIcon sx={{ fontSize: 16 }} /> : null}
-                      </Typography>
-                    )}
-                    {user.age && (
-                      <Typography fontSize={11} fontWeight={600} sx={{ color: c.textSoft }}>
-                        {user.age}y
+                    {(user.age || user.gender || user.country) && (
+                      <Typography fontSize={11} sx={{ color: c.textMuted }}>
+                        • {user.gender === 'Male' ? 'M' : user.gender === 'Female' ? 'F' : ''}{user.age ? user.age : ''} {user.country ? user.country : ''}
                       </Typography>
                     )}
                   </Box>
@@ -925,9 +975,13 @@ export default function ChatDashboard({ onLogout }) {
                             backdropFilter: "blur(8px)",
                           }}
                         >
-                          <Typography fontSize={14} sx={{ lineHeight: 1.5, wordBreak: "break-word" }}>
-                            {msg.content || msg.text}
-                          </Typography>
+                          {msg.type === 'image' ? (
+                            <img src={msg.content || msg.text} alt="chat-img" style={{ maxWidth: "100%", borderRadius: "8px", marginTop: "4px" }} />
+                          ) : (
+                            <Typography fontSize={14} sx={{ lineHeight: 1.5, wordBreak: "break-word" }}>
+                              {msg.content || msg.text}
+                            </Typography>
+                          )}
                           <Box
                             sx={{
                               display: "flex",
@@ -1037,6 +1091,44 @@ export default function ChatDashboard({ onLogout }) {
               >
                 <EmojiEmotionsIcon />
               </IconButton>
+              
+              <IconButton component="label" size="small" sx={{ color: c.textSoft }}>
+                <ImageIcon />
+                <input
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  onChange={(e) => {
+                    const file = e.target.files[0];
+                    if (file && socketRef.current) {
+                      const reader = new FileReader();
+                      reader.onload = (ev) => {
+                        const base64Image = ev.target.result;
+                        if (selectedUser) {
+                           socketRef.current.emit("private_message", {
+                             senderId: me.uid,
+                             receiverId: selectedUser.uid,
+                             content: base64Image,
+                             senderName: me.name,
+                             type: 'image'
+                           });
+                        } else {
+                           socketRef.current.emit("public_message", {
+                             senderId: me.uid,
+                             content: base64Image,
+                             senderName: me.name,
+                             gender: me.gender,
+                             country: me.country,
+                             type: 'image'
+                           });
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }
+                    e.target.value = '';
+                  }}
+                />
+              </IconButton>
 
               <IconButton
                 size="small"
@@ -1145,7 +1237,11 @@ export default function ChatDashboard({ onLogout }) {
           }
         }}
       >
+<<<<<<< HEAD
         <DialogTitle sx={{ fontWeight: 700 }}>Change Password & Update Username</DialogTitle>
+=======
+        <DialogTitle sx={{ fontWeight: 700 }}>Change Password & User Name</DialogTitle>
+>>>>>>> 52029b0 (feat: enhance image sharing persistence and guest auth stability)
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
           {/* Current Username Display */}
           <Typography variant="caption" sx={{ color: c.textMuted }}>
@@ -1154,7 +1250,21 @@ export default function ChatDashboard({ onLogout }) {
 
           {/* Password Fields */}
           <TextField
+<<<<<<< HEAD
             label="Current Password"
+=======
+            label="UserName"
+            type="text"
+            value={changeUserName}
+            onChange={(e) => setChangeUserName(e.target.value)}
+            fullWidth
+            size="small"
+            InputLabelProps={{ style: { color: c.textSoft } }}
+            InputProps={{ style: { color: c.text, backgroundColor: c.inputBg } }}
+          />
+          <TextField
+            label="Previous Password"
+>>>>>>> 52029b0 (feat: enhance image sharing persistence and guest auth stability)
             type="password"
             value={pwdOld}
             onChange={(e) => setPwdOld(e.target.value)}

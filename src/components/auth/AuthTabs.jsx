@@ -29,8 +29,8 @@ const AuthTabs = ({ onLogin, apiCall }) => {
           position: "absolute",
           inset: 0,
           background: `
-            radial-gradient(circle at 20% 30%, rgba(255,0,150,0.25), transparent),
-            radial-gradient(circle at 80% 70%, rgba(0,200,255,0.25), transparent),
+            radial-gradient(circle at 20% 30%, rgba(253, 41, 123, 0.25), transparent),
+            radial-gradient(circle at 80% 70%, rgba(255, 101, 91, 0.25), transparent),
             linear-gradient(120deg, rgba(20,20,40,0.4), rgba(40,20,60,0.35))
           `,
           backdropFilter: "blur(2px)",
@@ -124,7 +124,7 @@ const AuthTabs = ({ onLogin, apiCall }) => {
               borderRadius: "26px",
               padding: "1px",
               background:
-                "linear-gradient(135deg, rgba(255,0,150,0.4), rgba(0,200,255,0.4))",
+                "linear-gradient(135deg, rgba(253, 41, 123, 0.4), rgba(255, 101, 91, 0.4))",
               WebkitMask:
                 "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
               WebkitMaskComposite: "xor",
@@ -146,7 +146,7 @@ const AuthTabs = ({ onLogin, apiCall }) => {
                 height: "3px",
                 borderRadius: "10px",
                 background:
-                  "linear-gradient(90deg, #ff00cc, #3333ff)",
+                  "linear-gradient(90deg, #fd297b, #ff655b)",
               },
               "& .MuiTab-root": {
                 color: "#bbb",

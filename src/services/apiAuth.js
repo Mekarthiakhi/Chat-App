@@ -34,6 +34,24 @@ export const loginUser = async (username, password) => {
   return res.data;
 };
 
+export const googleLogin = async (email, username, avatar) => {
+  const res = await api.post('/google-login', { email, username, avatar });
+  if (res.data.token) {
+    localStorage.setItem('chat_token', res.data.token);
+    localStorage.setItem('chat_user', JSON.stringify(res.data.user));
+  }
+  return res.data;
+};
+
+export const guestLogin = async () => {
+  const res = await api.post('/guest-login');
+  if (res.data.token) {
+    localStorage.setItem('chat_token', res.data.token);
+    localStorage.setItem('chat_user', JSON.stringify(res.data.user));
+  }
+  return res.data;
+};
+
 export const registerUser = async (userData) => {
   const res = await api.post('/register', userData);
   if (res.data.token) {

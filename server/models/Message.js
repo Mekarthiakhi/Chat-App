@@ -5,7 +5,11 @@ const messageSchema = new mongoose.Schema(
     sender: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true
+      required: true,
+    },
+    content: {
+      type: String,
+      required: false,
     },
     senderName: {
       type: String,
@@ -20,6 +24,11 @@ const messageSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true
+    },
+    type: {
+      type: String,
+      enum: ["text", "image", "emoji"],
+      default: "text"
     },
     room: {
       type: String,

@@ -20,7 +20,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = process.env.PORT || 5000;
+
 const BACKEND_URL = process.env.RENDER_EXTERNAL_URL || process.env.BACKEND_URL || `http://localhost:5173`;
+
 const FRONTEND_URL = process.env.RENDER_EXTERNAL_URL || process.env.FRONTEND_URL || 'http://localhost:5173';
 
 // ─── Firebase Admin Setup ──────────────────────────────────────────────────────
@@ -75,7 +77,8 @@ const sendEmail = async ({ to, subject, html }) => {
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: { origin: '*', methods: ['GET', 'POST'] }
+  cors: { origin: '*', methods: ['GET', 'POST'] },
+  maxHttpBufferSize: 10e6 // 10 MB — needed for base64 image messages
 });
 
 app.use(cors({
@@ -85,11 +88,11 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization'],
   optionsSuccessStatus: 200
 }));
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
 
 // ─── MongoDB Atlas Connection ──────────────────────────────────────────────────
-const maskedURI = process.env.MONGODB_URI 
-  ? process.env.MONGODB_URI.replace(/:([^@]+)@/, ':****@') 
+const maskedURI = process.env.MONGODB_URI
+  ? process.env.MONGODB_URI.replace(/:([^@]+)@/, ':****@')
   : 'NOT FOUND';
 console.log('📡 Attempting to connect to:', maskedURI);
 
@@ -185,10 +188,10 @@ app.post('/api/register', async (req, res) => {
     const mailOptions = {
       from: process.env.EMAIL_USER,
       to: email,
-      subject: 'Welcome to Chat App! 🎉',
+      subject: 'Welcome to Ignite! 🎉',
       html: `
         <div style="font-family: sans-serif; max-width: 500px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
-          <h2 style="color: #6366f1; text-align: center;">Welcome to Chat App!</h2>
+          <h2 style="color: #fd297b; text-align: center;">Welcome to Ignite!</h2>
           <p>Hello <strong>${username}</strong>,</p>
           <p>Your account has been created successfully. You can now log in and start chatting!</p>
           <p><strong>Your Login Details:</strong><br/>
@@ -202,19 +205,19 @@ app.post('/api/register', async (req, res) => {
 
     await sendEmail(mailOptions);
 
-    res.json({ 
-      success: true, 
-      message: 'Registration successful!', 
-      token, 
-      user: { 
-        id: user._id, 
-        username: user.username, 
-        gender: user.gender, 
-        country: user.country, 
-        age: user.age, 
+    res.json({
+      success: true,
+      message: 'Registration successful!',
+      token,
+      user: {
+        id: user._id,
+        username: user.username,
+        gender: user.gender,
+        country: user.country,
+        age: user.age,
         bio: user.bio,
         friends: user.friends || []
-      } 
+      }
     });
   } catch (e) {
     res.status(400).json({ success: false, message: e.message });
@@ -277,7 +280,65 @@ app.post('/api/login', async (req, res) => {
 
     await User.findByIdAndUpdate(user._id, { isOnline: true });
     const token = jwt.sign({ id: user._id, username: user.username }, process.env.JWT_SECRET || 'secret123', { expiresIn: '7d' });
-    res.json({ success: true, message: 'Login successful', token, user: { id: user._id, username: user.username, gender: user.gender, country: user.country, age: user.age, bio: user.bio, friends: user.friends || [] } });
+    res.json({ success: true, message: 'Login successful', token, user: { id: user._id, username: user.username, gender: user.gender, country: user.country, age: user.age, bio: user.bio, friends: user.friends || [], avatar: user.avatar } });
+  } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+
+app.post('/api/google-login', async (req, res) => {
+  try {
+    const { email, username, avatar } = req.body;
+    let user = await User.findOne({ email });
+
+    if (!user) {
+      // Create user if not exists
+      const hash = await bcrypt.hash(generateRandomPassword(), 10);
+      let baseUsername = username || email.split('@')[0];
+      baseUsername = baseUsername.replace(/\s+/g, '').toLowerCase();
+      // Ensure unique username
+      let finalUsername = baseUsername;
+      let count = 1;
+      while (await User.findOne({ username: finalUsername })) {
+        finalUsername = `${baseUsername}${count}`;
+        count++;
+      }
+      user = await User.create({
+        username: finalUsername, 
+        email, 
+        password: hash, 
+        isVerified: true,
+        avatar: avatar || ''
+      });
+    }
+
+    await User.findByIdAndUpdate(user._id, { isOnline: true });
+    const token = jwt.sign({ id: user._id, username: user.username }, process.env.JWT_SECRET || 'secret123', { expiresIn: '7d' });
+    res.json({ success: true, message: 'Google Login successful', token, user: { id: user._id, username: user.username, gender: user.gender, country: user.country, age: user.age, bio: user.bio, friends: user.friends || [], avatar: user.avatar } });
+  } catch (e) { res.status(500).json({ success: false, message: e.message }); }
+});
+
+app.post('/api/guest-login', async (req, res) => {
+  try {
+    const guestId = Math.floor(10000 + Math.random() * 90000);
+    const username = `Guest_${guestId}`;
+    const hash = await bcrypt.hash(generateRandomPassword(), 10);
+    
+    const genders = ['Male', 'Female'];
+    const gender = genders[Math.floor(Math.random() * genders.length)];
+    const age = Math.floor(Math.random() * (35 - 18 + 1)) + 18;
+
+    const user = await User.create({
+      username,
+      email: `${username}@guest.local`,
+      password: hash,
+      isVerified: true,
+      age,
+      gender,
+      country: 'Unknown'
+    });
+
+    await User.findByIdAndUpdate(user._id, { isOnline: true });
+    const token = jwt.sign({ id: user._id, username: user.username }, process.env.JWT_SECRET || 'secret123', { expiresIn: '1d' });
+    res.json({ success: true, message: 'Guest Login successful', token, user: { id: user._id, username: user.username, gender: user.gender, country: user.country, age: user.age, bio: user.bio, friends: user.friends || [], avatar: user.avatar } });
   } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
 
@@ -301,7 +362,7 @@ app.post('/api/auth/forgot-password', async (req, res) => {
     const mailOptions = {
       from: process.env.EMAIL_USER,
       to: email,
-      subject: 'Your New Password - Chat App',
+      subject: 'Your New Password - Ignite',
       html: `
         <div style="font-family: sans-serif; max-width: 500px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
           <h2 style="color: #6366f1; text-align: center;">Password Reset Successful</h2>
@@ -345,21 +406,33 @@ app.post('/api/auth/reset-password', async (req, res) => {
 
 app.post('/api/auth/change-password', auth, async (req, res) => {
   try {
-    const { oldPassword, newPassword } = req.body;
+    const { oldPassword, newPassword, userName } = req.body;
     const user = await User.findById(req.user.id);
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
-    
+
     const isMatch = await bcrypt.compare(oldPassword, user.password);
     if (!isMatch) return res.status(400).json({ success: false, message: 'Incorrect previous password' });
-    
-    const passwordRegex = /^(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{5,}$/;
-    if (!passwordRegex.test(newPassword)) {
-      return res.status(400).json({ success: false, message: 'Password must be at least 5 characters and contain both an uppercase letter and a special character.' });
+
+    // Update password if provided
+    if (newPassword) {
+      const passwordRegex = /^(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{5,}$/;
+      if (!passwordRegex.test(newPassword)) {
+        return res.status(400).json({ success: false, message: 'Password must be at least 5 characters and contain both an uppercase letter and a special character.' });
+      }
+      user.password = await bcrypt.hash(newPassword, 10);
     }
-    
-    user.password = await bcrypt.hash(newPassword, 10);
+
+    // Update username if provided and different
+    if (userName && userName !== user.username) {
+      const existing = await User.findOne({ username: userName, _id: { $ne: user._id } });
+      if (existing) {
+        return res.status(400).json({ success: false, message: 'Username already taken' });
+      }
+      user.username = userName;
+    }
+
     await user.save();
-    res.json({ success: true, message: 'Password changed successfully' });
+    res.json({ success: true, message: 'Profile updated successfully', user: { id: user._id, username: user.username } });
   } catch (e) { res.status(500).json({ success: false, message: e.message }); }
 });
 
@@ -378,7 +451,7 @@ app.post('/api/auth/magic-link', async (req, res) => {
     const mailOptions = {
       from: process.env.EMAIL_USER,
       to: email,
-      subject: 'Login to Chat App',
+      subject: 'Login to Ignite',
       html: `<h2>Login Link</h2><p>Click below to log in instantly (valid for 15 mins):</p><a href="${magicUrl}">${magicUrl}</a>`
     };
 
@@ -461,7 +534,7 @@ app.post('/api/users/friend', auth, async (req, res) => {
     const { friendId } = req.body;
     const user = await User.findById(req.user.id);
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
-    
+
     const friendIndex = user.friends.findIndex(f => f.toString() === friendId);
     if (friendIndex > -1) {
       user.friends.splice(friendIndex, 1);
@@ -513,27 +586,31 @@ io.on('connection', (socket) => {
 
   socket.on('join_room', (room) => socket.join(room));
 
-  socket.on('public_message', async ({ senderId, content, senderName, gender, country }) => {
+  socket.on('public_message', async ({ senderId, content, senderName, gender, country, type = 'text' }) => {
     try {
-      const msg = await Message.create({ sender: senderId, content, room: 'general' });
+      if (socket.userId !== senderId) return; // Prevent sender spoofing
+
+      const msg = await Message.create({ sender: senderId, content, room: 'general', type });
       io.to('general').emit('new_public_message', {
-        _id: msg._id, content, createdAt: msg.createdAt,
+        _id: msg._id, content, type, createdAt: msg.createdAt,
         sender: { _id: senderId, username: senderName, gender, country }
       });
     } catch (e) { console.error(e); }
   });
 
-  socket.on('private_message', async ({ senderId, receiverId, content, senderName }) => {
+  socket.on('private_message', async ({ senderId, receiverId, content, senderName, type = 'text' }) => {
     try {
-      const msg = await Message.create({ sender: senderId, receiver: receiverId, content });
+      if (socket.userId !== senderId) return; // Prevent sender spoofing
+
+      const msg = await Message.create({ sender: senderId, receiver: receiverId, content, type });
       const receiverSocket = onlineUsers.get(receiverId);
-      const payload = { _id: msg._id, content, createdAt: msg.createdAt, sender: { _id: senderId, username: senderName } };
+      const payload = { _id: msg._id, content, type, createdAt: msg.createdAt, sender: { _id: senderId, username: senderName } };
 
       if (receiverSocket) {
         io.to(receiverSocket.socketId).emit('new_private_message', { ...payload, from: senderId });
       } else {
         // User is offline, send push notification
-        sendNotification(receiverId, `New message from ${senderName}`, content);
+        sendNotification(receiverId, `New message from ${senderName}`, type === 'image' ? '📷 Sent an image' : content);
       }
 
       socket.emit('new_private_message', { ...payload, to: receiverId });

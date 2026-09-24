@@ -6,9 +6,13 @@ import {
   CircularProgress,
   Alert,
   Link,
+  Divider,
 } from "@mui/material";
+import { Google as GoogleIcon, PersonOutline as GuestIcon } from "@mui/icons-material";
 import { useState } from "react";
-import { loginUser, forgotPassword, sendMagicLink } from "../../services/apiAuth";
+import { loginUser, forgotPassword, sendMagicLink, googleLogin, guestLogin } from "../../services/apiAuth";
+import { auth } from "../../firebase/firebase";
+import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 
 const fieldSx = {
   mb: 2,
@@ -72,6 +76,38 @@ const LoginForm = ({ onLogin }) => {
       }
     } catch (err) {
       setError(friendlyError(err));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleGoogleLogin() {
+    setError("");
+    setInfo("");
+    setLoading(true);
+    try {
+      const provider = new GoogleAuthProvider();
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+      
+      const data = await googleLogin(user.email, user.displayName, user.photoURL);
+      onLogin(data.token, data.user);
+    } catch (err) {
+      setError(friendlyError(err.code || err.message));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleGuestLogin() {
+    setError("");
+    setInfo("");
+    setLoading(true);
+    try {
+      const data = await guestLogin();
+      onLogin(data.token, data.user);
+    } catch (err) {
+      setError(friendlyError(err.code || err.message));
     } finally {
       setLoading(false);
     }
@@ -183,6 +219,55 @@ const LoginForm = ({ onLogin }) => {
         >
           Cancel
         </Button>
+      )}
+
+      {!isForgot && !isMagic && (
+        <>
+          <Divider sx={{ my: 2, borderColor: "rgba(255,255,255,0.2)" }}>
+            <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.5)" }}>
+              OR
+            </Typography>
+          </Divider>
+
+          <Button
+            fullWidth
+            variant="outlined"
+            onClick={handleGoogleLogin}
+            disabled={loading}
+            startIcon={<GoogleIcon />}
+            sx={{
+              height: 46,
+              color: "#fff",
+              borderColor: "rgba(255,255,255,0.3)",
+              mb: 1,
+              "&:hover": {
+                borderColor: "#fff",
+                background: "rgba(255,255,255,0.1)",
+              },
+            }}
+          >
+            Continue with Google
+          </Button>
+
+          <Button
+            fullWidth
+            variant="outlined"
+            onClick={handleGuestLogin}
+            disabled={loading}
+            startIcon={<GuestIcon />}
+            sx={{
+              height: 46,
+              color: "#fff",
+              borderColor: "rgba(255,255,255,0.3)",
+              "&:hover": {
+                borderColor: "#fff",
+                background: "rgba(255,255,255,0.1)",
+              },
+            }}
+          >
+            Login as Guest
+          </Button>
+        </>
       )}
     </Box>
   );
