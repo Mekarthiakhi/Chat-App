@@ -133,17 +133,7 @@ export default function ChatDashboard({ onLogout }) {
   const [pwdNew, setPwdNew] = useState("");
   const [pwdConfirm, setPwdConfirm] = useState("");
   const [newUsername, setNewUsername] = useState("");
-  const [currentUsername, setCurrentUsername] = useState("");
   const [isChangingPassword, setIsChangingPassword] = useState(false);
-
-  // Pre-fill username when dialog opens
-  useEffect(() => {
-    if (changePasswordOpen) {
-      setChangeUserName(me?.name || '');
-      setPwdOld('');
-      setPwdNew('');
-    }
-  }, [changePasswordOpen]);
 
   const messagesEndRef = useRef();
   const inputRef = useRef();
@@ -443,7 +433,8 @@ export default function ChatDashboard({ onLogout }) {
 
       // Update user data if username was changed
       if (data.user) {
-        localStorage.setItem('chat_user', JSON.stringify(data.user));
+        const stored = JSON.parse(localStorage.getItem('chat_user') || '{}');
+        localStorage.setItem('chat_user', JSON.stringify({ ...stored, ...data.user }));
       }
 
       let successMsg = "Password changed successfully";
@@ -487,6 +478,7 @@ export default function ChatDashboard({ onLogout }) {
       sx={{
         display: "flex",
         height: "100vh",
+        "@supports (height: 100dvh)": { height: "100dvh" },
         overflow: "hidden",
         background: c.bg,
         color: c.text,
@@ -498,6 +490,7 @@ export default function ChatDashboard({ onLogout }) {
       <Box
         sx={{
           width: isMobile ? "100%" : 380,
+          minWidth: 0,
           display: isMobile && selectedUser ? "none" : "flex",
           flexDirection: "column",
           borderRight: `1px solid ${c.border}`,
@@ -519,7 +512,7 @@ export default function ChatDashboard({ onLogout }) {
             background: c.sidebarHeader,
           }}
         >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0 }}>
             <Avatar
               sx={{
                 width: 38,
@@ -531,8 +524,8 @@ export default function ChatDashboard({ onLogout }) {
             >
               {(me?.name || me?.email || "?")[0].toUpperCase()}
             </Avatar>
-            <Box>
-              <Typography fontWeight={700} fontSize={14} lineHeight={1.2} color={c.text}>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography noWrap fontWeight={700} fontSize={14} lineHeight={1.2} color={c.text}>
                 {me?.name || me?.email}
               </Typography>
               <Typography fontSize={11} sx={{ color: "#4ade80" }}>
@@ -541,10 +534,10 @@ export default function ChatDashboard({ onLogout }) {
             </Box>
           </Box>
 
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexShrink: 0 }}>
             <Tooltip title="Change Password">
               <IconButton 
-                onClick={() => { setChangePasswordOpen(true); setChangeUserName(me?.name || ''); }} 
+                onClick={() => setChangePasswordOpen(true)}
                 size="small" 
                 sx={{ color: c.textSoft }}
               >
@@ -782,6 +775,7 @@ export default function ChatDashboard({ onLogout }) {
       <Box
         sx={{
           flex: 1,
+          minWidth: 0,
           display: isMobile && !selectedUser ? "none" : "flex",
           flexDirection: "column",
           position: "relative",
@@ -850,6 +844,7 @@ export default function ChatDashboard({ onLogout }) {
                 <IconButton
                   size="small"
                   onClick={() => setSelectedUser(null)}
+                  aria-label="Back to conversations"
                   sx={{ color: c.textSoft }}
                 >
                   <ArrowBackIcon fontSize="small" />
@@ -882,8 +877,8 @@ export default function ChatDashboard({ onLogout }) {
                 </Avatar>
               </Badge>
 
-              <Box sx={{ flex: 1 }}>
-                <Typography fontWeight={700} fontSize={15}>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography noWrap fontWeight={700} fontSize={15}>
                   {selectedUser.name || selectedUser.email}
                 </Typography>
                 <Typography fontSize={12} sx={{ color: typingUser === (selectedUser.name || selectedUser.email) ? "#a855f7" : ((onlineMap[selectedUser.uid] ?? selectedUser.isOnline) ? "#4ade80" : c.textSoft), fontStyle: typingUser === (selectedUser.name || selectedUser.email) ? "italic" : "normal" }}>
@@ -1017,6 +1012,8 @@ export default function ChatDashboard({ onLogout }) {
                   position: "absolute",
                   bottom: 72,
                   left: isMobile ? 8 : 24,
+                  width: isMobile ? "calc(100% - 16px)" : 300,
+                  maxWidth: 300,
                   zIndex: 100,
                 }}
               >
@@ -1027,7 +1024,7 @@ export default function ChatDashboard({ onLogout }) {
                     inputRef.current?.focus();
                   }}
                   height={340}
-                  width={300}
+                  width="100%"
                   previewConfig={{ showPreview: false }}
                 />
               </Box>
@@ -1169,7 +1166,9 @@ export default function ChatDashboard({ onLogout }) {
                   }
                 }}
                 sx={{
-                  px: 2,
+                  flex: 1,
+                  minWidth: 0,
+                  px: { xs: 1, sm: 2 },
                   py: 1,
                   borderRadius: "22px",
                   background: c.inputBg,
@@ -1183,6 +1182,7 @@ export default function ChatDashboard({ onLogout }) {
 
               <IconButton
                 onClick={sendMessage}
+                aria-label="Send message"
                 disabled={!input.trim() || limitReached}
                 sx={{
                   background: (input.trim() && !limitReached)
@@ -1191,6 +1191,7 @@ export default function ChatDashboard({ onLogout }) {
                   borderRadius: "12px",
                   width: 42,
                   height: 42,
+                  flexShrink: 0,
                   transition: "all 0.2s",
                   "&:hover": { transform: "scale(1.08)" },
                   "&:disabled": { opacity: 0.4 },
@@ -1229,19 +1230,11 @@ export default function ChatDashboard({ onLogout }) {
           setPwdConfirm("");
           setNewUsername("");
         }}
-        PaperProps={{
-          style: {
-            backgroundColor: c.bg,
-            color: c.text,
-            minWidth: isMobile ? '300px' : '400px'
-          }
-        }}
+        fullWidth
+        maxWidth="xs"
+        PaperProps={{ sx: { backgroundColor: c.bg, color: c.text, m: { xs: 2, sm: 4 }, width: { xs: 'calc(100% - 32px)', sm: 'calc(100% - 64px)' } } }}
       >
-<<<<<<< HEAD
         <DialogTitle sx={{ fontWeight: 700 }}>Change Password & Update Username</DialogTitle>
-=======
-        <DialogTitle sx={{ fontWeight: 700 }}>Change Password & User Name</DialogTitle>
->>>>>>> 52029b0 (feat: enhance image sharing persistence and guest auth stability)
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
           {/* Current Username Display */}
           <Typography variant="caption" sx={{ color: c.textMuted }}>
@@ -1250,21 +1243,7 @@ export default function ChatDashboard({ onLogout }) {
 
           {/* Password Fields */}
           <TextField
-<<<<<<< HEAD
             label="Current Password"
-=======
-            label="UserName"
-            type="text"
-            value={changeUserName}
-            onChange={(e) => setChangeUserName(e.target.value)}
-            fullWidth
-            size="small"
-            InputLabelProps={{ style: { color: c.textSoft } }}
-            InputProps={{ style: { color: c.text, backgroundColor: c.inputBg } }}
-          />
-          <TextField
-            label="Previous Password"
->>>>>>> 52029b0 (feat: enhance image sharing persistence and guest auth stability)
             type="password"
             value={pwdOld}
             onChange={(e) => setPwdOld(e.target.value)}
