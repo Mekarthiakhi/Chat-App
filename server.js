@@ -406,11 +406,25 @@ app.post('/api/auth/reset-password', async (req, res) => {
 
 app.post('/api/auth/change-password', auth, async (req, res) => {
   try {
-    const { oldPassword, newPassword, userName } = req.body;
+    const { oldPassword, currentPassword, newPassword, userName, username } = req.body;
+    const previousPassword = currentPassword ?? oldPassword;
+    if (typeof previousPassword !== "string" || !previousPassword) {
+      return res.status(400).json({ success: false, message: "Current password is required" });
+    }
+    if (newPassword !== undefined && typeof newPassword !== "string") {
+      return res.status(400).json({ success: false, message: "New password must be a string" });
+    }
+    if ([username, userName].some(value => value != null && typeof value !== "string")) {
+      return res.status(400).json({ success: false, message: "Username must be a string" });
+    }
+    const requestedUsername = (username ?? userName ?? "").trim();
+    if (requestedUsername && (requestedUsername.length < 2 || requestedUsername.length > 50)) {
+      return res.status(400).json({ success: false, message: "Username must be between 2 and 50 characters" });
+    }
     const user = await User.findById(req.user.id);
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
-    const isMatch = await bcrypt.compare(oldPassword, user.password);
+    const isMatch = await bcrypt.compare(previousPassword, user.password);
     if (!isMatch) return res.status(400).json({ success: false, message: 'Incorrect previous password' });
 
     // Update password if provided
@@ -423,12 +437,12 @@ app.post('/api/auth/change-password', auth, async (req, res) => {
     }
 
     // Update username if provided and different
-    if (userName && userName !== user.username) {
-      const existing = await User.findOne({ username: userName, _id: { $ne: user._id } });
+    if (requestedUsername && requestedUsername !== user.username) {
+      const existing = await User.findOne({ username: requestedUsername, _id: { $ne: user._id } });
       if (existing) {
         return res.status(400).json({ success: false, message: 'Username already taken' });
       }
-      user.username = userName;
+      user.username = requestedUsername;
     }
 
     await user.save();
